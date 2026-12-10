@@ -1,0 +1,48 @@
+package com.uah.usuarios_backend.usuarios;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+class SeguridadConfiguracion {
+    @Bean
+    SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+        return http
+                .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/usuarios/registro"))
+                .authorizeHttpRequests(reglas -> reglas
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios/registro").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/sesion").authenticated()
+                        .requestMatchers("/api/usuarios", "/api/usuarios/**").hasRole("ADMIN")
+                        .anyRequest().denyAll())
+                .httpBasic(Customizer.withDefaults())
+                .build();
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    UserDetailsService usuariosAutenticados(UsuarioRepositorio usuarios) {
+        return username -> usuarios.findByUsername(username)
+                .map(usuario -> User.withUsername(usuario.username)
+                        .password(usuario.password)
+                        .disabled(!usuario.enabled)
+                        .authorities(usuario.roles.stream().map(rol -> rol.authority).toArray(String[]::new))
+                        .build())
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario desconocido"));
+    }
+}
