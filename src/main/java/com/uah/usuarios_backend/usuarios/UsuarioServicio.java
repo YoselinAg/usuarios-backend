@@ -1,13 +1,16 @@
 package com.uah.usuarios_backend.usuarios;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.List;
 
 @Service
 class UsuarioServicio {
@@ -22,10 +25,6 @@ class UsuarioServicio {
     }
 
     UsuarioFicha registrar(RegistroDatos datos) {
-        if (datos.password().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña supera los 72 bytes");
-        }
-
         String username = datos.username().toLowerCase(Locale.ROOT);
         String email = datos.email().toLowerCase(Locale.ROOT);
         if (usuarios.existsByUsernameOrEmail(username, email)) {
@@ -35,11 +34,17 @@ class UsuarioServicio {
         Rol rol = roles.findByAuthority("ROLE_USER")
                 .orElseThrow(() -> new IllegalStateException("Falta ROLE_USER. Ejecuta database/schema.sql"));
         Usuario usuario = new Usuario(username, datos.nombre().strip(), email,
-                passwordEncoder.encode(datos.password()), rol);
+                codificarPassword(datos.password()), rol);
+        return guardar(usuario);
+    }
+
+    private UsuarioFicha guardar(Usuario usuario) {
         try {
             return UsuarioFicha.desde(usuarios.saveAndFlush(usuario));
         } catch (DataIntegrityViolationException ex) {
-            if (usuarios.existsByUsernameOrEmail(username, email)) {
+            if (ex.getCause() instanceof ConstraintViolationException violacion
+                    && ("uq_users_username".equals(violacion.getConstraintName())
+                        || "uq_users_email".equals(violacion.getConstraintName()))) {
                 throw usuarioDuplicado();
             }
             throw ex;
@@ -49,6 +54,57 @@ class UsuarioServicio {
     UsuarioFicha consultarSesion(String username) {
         return usuarios.findByUsername(username).map(UsuarioFicha::desde)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    List<UsuarioFicha> listar() {
+        return usuarios.findAllByOrderByIdAsc().stream().map(UsuarioFicha::desde).toList();
+    }
+
+    @Transactional(readOnly = true)
+    UsuarioFicha consultar(long id) {
+        return UsuarioFicha.desde(usuarios.findById(id).orElseThrow(() -> usuarioNoEncontrado(id)));
+    }
+
+    @Transactional
+    UsuarioFicha editar(long id, EdicionUsuarioDatos datos) {
+        Usuario usuario = usuarioParaEditar(id);
+        String username = datos.username().toLowerCase(Locale.ROOT);
+        String email = datos.email().toLowerCase(Locale.ROOT);
+        if ((!usuario.username.equals(username) && usuarios.existsByUsernameIgnoreCase(username))
+                || (!usuario.email.equals(email) && usuarios.existsByEmailIgnoreCase(email))) {
+            throw usuarioDuplicado();
+        }
+        usuario.username = username;
+        usuario.nombre = datos.nombre().strip();
+        usuario.email = email;
+        if (datos.password() != null) {
+            usuario.password = codificarPassword(datos.password());
+        }
+        return guardar(usuario);
+    }
+
+    @Transactional
+    void desactivar(long id, String administrador) {
+        Usuario usuario = usuarioParaEditar(id);
+        if (usuario.username.equals(administrador)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No puedes desactivar tu propia cuenta");
+        }
+        usuario.enabled = false;
+    }
+
+    private Usuario usuarioParaEditar(long id) {
+        return usuarios.findUsuarioById(id).orElseThrow(() -> usuarioNoEncontrado(id));
+    }
+
+    private String codificarPassword(String password) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña supera los 72 bytes");
+        }
+        return passwordEncoder.encode(password);
+    }
+
+    private ResponseStatusException usuarioNoEncontrado(long id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el usuario " + id);
     }
 
     private ResponseStatusException usuarioDuplicado() {
