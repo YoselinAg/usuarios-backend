@@ -35,7 +35,7 @@ Necesitas un JDK 17 o posterior, MySQL en ejecución y acceso al backend de pel�
 
    Si ya existe un administrador activo con ese nombre, el servicio conserva su cuenta y su contraseña. Si el nombre o correo pertenece a una cuenta ordinaria, usa otros datos para el alta inicial. Tras crear el administrador, puedes retirar las tres variables de alta inicial.
 
-4. Arranca `peliculas-backend` en el puerto `8080`. Después, desde esta terminal, arranca usuarios.
+4. Arranca Eureka en el puerto `8761` y `peliculas-backend` en el puerto `8080`. Después, desde esta terminal, arranca usuarios.
 
    ```bash
    ./mvnw spring-boot:run
@@ -47,6 +47,9 @@ Necesitas un JDK 17 o posterior, MySQL en ejecución y acceso al backend de pel�
    | --- | --- |
    | `USUARIOS_DB_URL` | `jdbc:mysql://localhost:3306/usuarios_db` |
    | `PELICULAS_BASE_URL` | `http://localhost:8080` |
+   | `EUREKA_URL` | `http://localhost:8761/eureka/` |
+
+   En el panel de Eureka, comprueba que `USUARIOS-BACKEND` figura con estado `UP`.
 
    Si Hibernate indica que no puede determinar el dialecto JDBC, comprueba que MySQL escucha en el puerto configurado y que puedes conectarte a `usuarios_db` con las credenciales de la aplicación. Hibernate valida las tablas al arrancar.
 
