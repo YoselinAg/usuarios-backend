@@ -25,14 +25,29 @@ class UsuarioServicio {
     }
 
     UsuarioFicha registrar(RegistroDatos datos) {
+        return crear(datos, "ROLE_USER");
+    }
+
+    void crearAdministradorInicial(RegistroDatos datos) {
+        String username = datos.username().toLowerCase(Locale.ROOT);
+        if (usuarios.findByUsername(username)
+                .filter(usuario -> usuario.enabled)
+                .filter(usuario -> usuario.roles.stream().anyMatch(rol -> "ROLE_ADMIN".equals(rol.authority)))
+                .isPresent()) {
+            return;
+        }
+        crear(datos, "ROLE_ADMIN");
+    }
+
+    private UsuarioFicha crear(RegistroDatos datos, String autoridad) {
         String username = datos.username().toLowerCase(Locale.ROOT);
         String email = datos.email().toLowerCase(Locale.ROOT);
         if (usuarios.existsByUsernameOrEmail(username, email)) {
             throw usuarioDuplicado();
         }
 
-        Rol rol = roles.findByAuthority("ROLE_USER")
-                .orElseThrow(() -> new IllegalStateException("Falta ROLE_USER. Ejecuta database/schema.sql"));
+        Rol rol = roles.findByAuthority(autoridad)
+                .orElseThrow(() -> new IllegalStateException("Falta " + autoridad + ". Ejecuta database/schema.sql"));
         Usuario usuario = new Usuario(username, datos.nombre().strip(), email,
                 codificarPassword(datos.password()), rol);
         return guardar(usuario);

@@ -19,9 +19,9 @@ interface CriticaRepositorio extends JpaRepository<Critica, Long> {
 
     boolean existsByUsuarioIdAndPeliculaId(Long usuarioId, Long peliculaId);
 
-    @Query("select coalesce(avg(c.nota), 0) from Critica c where c.peliculaId = :peliculaId")
-    Double notaMedia(@Param("peliculaId") Long peliculaId);
-
-    @Query("select count(c) from Critica c where c.peliculaId = :peliculaId")
-    long contarPorPelicula(@Param("peliculaId") Long peliculaId);
+    @Query("""
+            select new com.uah.usuarios_backend.usuarios.NotaMedia(coalesce(avg(c.nota), 0.0), count(c))
+            from Critica c where c.peliculaId = :peliculaId
+            """)
+    NotaMedia notaMedia(@Param("peliculaId") Long peliculaId);
 }

@@ -1,5 +1,6 @@
 package com.uah.usuarios_backend.usuarios;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,9 +14,12 @@ class CriticaServicio {
     private final CriticaRepositorio criticas;
     private final UsuarioRepositorio usuarios;
 
-    CriticaServicio(CriticaRepositorio criticas, UsuarioRepositorio usuarios) {
+    private final PeliculasCliente peliculas;
+
+    CriticaServicio(CriticaRepositorio criticas, UsuarioRepositorio usuarios, PeliculasCliente peliculas) {
         this.criticas = criticas;
         this.usuarios = usuarios;
+        this.peliculas = peliculas;
     }
 
     @Transactional
@@ -26,13 +30,18 @@ class CriticaServicio {
                     "Ya has publicado una crítica para esta película");
         }
 
+        peliculas.comprobarExistencia(datos.peliculaId());
         Critica critica = new Critica(usuario, datos.peliculaId(),
                 datos.valoracion(), datos.nota());
         try {
             return CriticaFicha.desde(criticas.saveAndFlush(critica));
         } catch (DataIntegrityViolationException ex) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Ya has publicado una crítica para esta película");
+            if (ex.getCause() instanceof ConstraintViolationException violacion
+                    && "uq_criticas_usuario_pelicula".equals(violacion.getConstraintName())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Ya has publicado una crítica para esta película");
+            }
+            throw ex;
         }
     }
 
@@ -60,8 +69,7 @@ class CriticaServicio {
 
     @Transactional(readOnly = true)
     NotaMedia notaMedia(long peliculaId) {
-        return new NotaMedia(criticas.notaMedia(peliculaId),
-                criticas.contarPorPelicula(peliculaId));
+        return criticas.notaMedia(peliculaId);
     }
 
     @Transactional
