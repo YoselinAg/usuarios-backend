@@ -21,12 +21,17 @@ class SeguridadConfiguracion {
         return http
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository())
-                        .ignoringRequestMatchers("/api/usuarios/registro"))
+                        .ignoringRequestMatchers("/api/usuarios/registro", "/api/criticas/**"))
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/registro").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/usuarios/sesion").authenticated()
                         .requestMatchers("/api/usuarios", "/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/criticas").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/criticas/mis-criticas",
+                                "/api/criticas/pelicula/**", "/api/criticas/nota-media/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/criticas").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/criticas/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
                 .build();
