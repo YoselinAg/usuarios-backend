@@ -17,23 +17,31 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 
-class CriticaBearerFiltro extends OncePerRequestFilter {
+class SesionBearerFiltro extends OncePerRequestFilter {
     private static final PathPatternRequestMatcher.Builder RUTAS = PathPatternRequestMatcher.withDefaults();
-    private static final RequestMatcher CRITICAS = new OrRequestMatcher(
+    private static final RequestMatcher OPERACIONES = new OrRequestMatcher(
+            RUTAS.matcher(HttpMethod.GET, "/api/usuarios/csrf"),
+            RUTAS.matcher(HttpMethod.GET, "/api/usuarios"),
+            RUTAS.matcher(HttpMethod.GET, "/api/usuarios/{id:[0-9]+}"),
+            RUTAS.matcher(HttpMethod.POST, "/api/usuarios"),
+            RUTAS.matcher(HttpMethod.PUT, "/api/usuarios/{id:[0-9]+}"),
+            RUTAS.matcher(HttpMethod.DELETE, "/api/usuarios/{id:[0-9]+}"),
+            RUTAS.matcher(HttpMethod.GET, "/api/criticas"),
+            RUTAS.matcher(HttpMethod.DELETE, "/api/criticas/{id:[0-9]+}"),
             RUTAS.matcher(HttpMethod.POST, "/api/criticas"),
             RUTAS.matcher(HttpMethod.GET, "/api/criticas/pelicula/{id}"),
             RUTAS.matcher(HttpMethod.GET, "/api/criticas/nota-media/{id}"));
 
     private final AccesoCatalogo accesos;
 
-    CriticaBearerFiltro(AccesoCatalogo accesos) {
+    SesionBearerFiltro(AccesoCatalogo accesos) {
         this.accesos = accesos;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String autorizacion = request.getHeader(HttpHeaders.AUTHORIZATION);
-        return autorizacion == null || !autorizacion.startsWith("Bearer ") || !CRITICAS.matches(request);
+        return autorizacion == null || !autorizacion.startsWith("Bearer ") || !OPERACIONES.matches(request);
     }
 
     @Override

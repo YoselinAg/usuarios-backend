@@ -20,7 +20,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 class SeguridadConfiguracion {
     @Bean
     SecurityFilterChain filtros(HttpSecurity http, AccesoCatalogo accesos) throws Exception {
-        return http.addFilterBefore(new CriticaBearerFiltro(accesos), BasicAuthenticationFilter.class)
+        return http.addFilterBefore(new SesionBearerFiltro(accesos), BasicAuthenticationFilter.class)
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository())
                         .ignoringRequestMatchers("/api/usuarios/registro", "/api/criticas/**")
