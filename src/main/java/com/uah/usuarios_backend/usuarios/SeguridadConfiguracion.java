@@ -13,6 +13,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 class SeguridadConfiguracion {
@@ -21,11 +22,15 @@ class SeguridadConfiguracion {
         return http
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository())
-                        .ignoringRequestMatchers("/api/usuarios/registro", "/api/criticas/**"))
+                        .ignoringRequestMatchers("/api/usuarios/registro", "/api/criticas/**")
+                        .ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults()
+                                .matcher(HttpMethod.DELETE, "/api/usuarios/sesion/catalogo")))
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/registro").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/usuarios/sesion").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/sesion/catalogo").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/usuarios/sesion/catalogo").permitAll()
                         .requestMatchers("/api/usuarios", "/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/criticas").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/criticas/mis-criticas",
