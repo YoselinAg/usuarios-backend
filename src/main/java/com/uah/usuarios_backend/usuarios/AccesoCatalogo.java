@@ -36,9 +36,17 @@ class AccesoCatalogo {
     }
 
     UsuarioFicha consultar(String autorizacion) {
+        UsuarioFicha ficha = consultarCuenta(autorizacion);
+        if (!ficha.roles().contains("ROLE_ADMIN")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return ficha;
+    }
+
+    UsuarioFicha consultarCuenta(String autorizacion) {
         Permiso permiso = permisoVigente(token(autorizacion));
         UsuarioFicha ficha = usuarios.consultarSesion(permiso.usuario());
-        if (!ficha.enabled() || !ficha.roles().contains("ROLE_ADMIN")) {
+        if (!ficha.enabled()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         return ficha;
