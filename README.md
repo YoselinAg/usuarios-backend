@@ -66,8 +66,8 @@ Necesitas un JDK 17 o posterior, MySQL en ejecución y acceso al backend de pel�
 | `DELETE /api/usuarios/{id}` | Administrador y CSRF | Desactivar una cuenta y conservar sus críticas. |
 | `GET /api/usuarios/csrf` | Administrador | Obtener el token para las escrituras administrativas de usuarios. |
 | `POST /api/criticas` | Autenticado | Publicar una crítica. Se admite una por usuario y película. |
-| `GET /api/criticas/pelicula/{peliculaId}` | Autenticado | Listar las críticas de una película. |
-| `GET /api/criticas/nota-media/{peliculaId}` | Autenticado | Obtener la media y el total de críticas. Ambos valen cero si no hay críticas. |
+| `GET /api/criticas/pelicula/{peliculaId}` | Público | Listar las críticas de una película. |
+| `GET /api/criticas/nota-media/{peliculaId}` | Público | Obtener la media y el total de críticas. Ambos valen cero si no hay críticas. |
 | `GET /api/criticas/mis-criticas` | Autenticado | Listar las críticas de la cuenta actual. |
 | `GET /api/criticas` | Administrador | Listar todas las críticas. |
 | `DELETE /api/criticas/{id}` | Administrador | Eliminar una crítica. |

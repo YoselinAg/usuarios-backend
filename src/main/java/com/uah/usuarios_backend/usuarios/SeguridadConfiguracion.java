@@ -35,8 +35,9 @@ class SeguridadConfiguracion {
                         .requestMatchers(HttpMethod.DELETE, "/api/usuarios/sesion/catalogo").permitAll()
                         .requestMatchers("/api/usuarios", "/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/criticas").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/criticas/mis-criticas",
-                                "/api/criticas/pelicula/**", "/api/criticas/nota-media/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/criticas/pelicula/{id}",
+                                "/api/criticas/nota-media/{id}", "/api/criticas/notas-medias").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/criticas/mis-criticas").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/criticas").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/criticas/**").hasRole("ADMIN")
                         .anyRequest().denyAll())

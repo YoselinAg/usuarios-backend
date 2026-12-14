@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 class CriticaServicio {
@@ -70,6 +72,13 @@ class CriticaServicio {
     @Transactional(readOnly = true)
     NotaMedia notaMedia(long peliculaId) {
         return criticas.notaMedia(peliculaId);
+    }
+
+    @Transactional(readOnly = true)
+    Map<Long, NotaMedia> medias(List<Long> ids) {
+        return criticas.medias(ids).stream().collect(Collectors.toMap(
+                CriticaRepositorio.MediaPorPelicula::getPeliculaId,
+                media -> new NotaMedia(media.getMedia(), media.getNumeroCriticas())));
     }
 
     @Transactional

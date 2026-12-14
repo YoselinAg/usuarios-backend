@@ -1,11 +1,14 @@
 package com.uah.usuarios_backend.usuarios;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/criticas")
@@ -40,6 +43,12 @@ class CriticaControlador {
     @GetMapping("/nota-media/{peliculaId}")
     NotaMedia consultarNotaMedia(@PathVariable long peliculaId) {
         return criticas.notaMedia(peliculaId);
+    }
+
+    @GetMapping("/notas-medias")
+    Map<Long, NotaMedia> consultarMedias(
+            @RequestParam("peliculaIds") @Size(min = 1, max = 50) List<@Positive Long> peliculaIds) {
+        return criticas.medias(peliculaIds);
     }
 
     @DeleteMapping("/{id}")

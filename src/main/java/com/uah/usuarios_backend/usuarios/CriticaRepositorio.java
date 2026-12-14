@@ -24,4 +24,16 @@ interface CriticaRepositorio extends JpaRepository<Critica, Long> {
             from Critica c where c.peliculaId = :peliculaId
             """)
     NotaMedia notaMedia(@Param("peliculaId") Long peliculaId);
+
+    @Query("""
+            select c.peliculaId as peliculaId, avg(c.nota) as media, count(c) as numeroCriticas
+            from Critica c where c.peliculaId in :ids group by c.peliculaId
+            """)
+    List<MediaPorPelicula> medias(@Param("ids") List<Long> ids);
+
+    interface MediaPorPelicula {
+        Long getPeliculaId();
+        Double getMedia();
+        long getNumeroCriticas();
+    }
 }
